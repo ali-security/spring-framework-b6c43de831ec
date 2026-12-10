@@ -16,6 +16,8 @@
 
 package org.springframework.web.multipart.support;
 
+import java.util.Locale;
+
 import org.junit.jupiter.api.Test;
 
 import org.springframework.http.MediaType;
@@ -85,6 +87,26 @@ public class StandardServletMultipartResolverTests {
 
 		request.setContentType(MediaType.MULTIPART_RELATED_VALUE);
 		assertThat(resolver.isMultipart(request)).isFalse();
+	}
+
+	@Test
+	public void isMultipartRequestWithTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			MockHttpServletRequest request = new MockHttpServletRequest("POST", "/");
+			request.setContentType("MULTIPART/FORM-DATA");
+			assertThat(MultipartResolutionDelegate.isMultipartRequest(request)).isTrue();
+
+			request.setContentType("MULTIPART/MIXED");
+			assertThat(MultipartResolutionDelegate.isMultipartRequest(request)).isTrue();
+
+			request.setContentType("APPLICATION/JSON");
+			assertThat(MultipartResolutionDelegate.isMultipartRequest(request)).isFalse();
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 }

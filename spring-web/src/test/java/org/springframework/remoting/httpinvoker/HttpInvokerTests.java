@@ -25,7 +25,9 @@ import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.lang.reflect.InvocationTargetException;
+import java.net.HttpURLConnection;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -49,6 +51,8 @@ import org.springframework.web.testfixture.servlet.MockHttpServletResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * @author Juergen Hoeller
@@ -417,6 +421,25 @@ class HttpInvokerTests {
 		assertThatExceptionOfType(RemoteAccessException.class)
 			.isThrownBy(() -> proxy.setAge(50))
 			.withCauseInstanceOf(IOException.class);
+	}
+
+	@Test
+	void simpleHttpInvokerRequestExecutorIsGzipResponseWithTurkishDefaultLocale() {
+		Locale defaultLocale = Locale.getDefault();
+		Locale.setDefault(new Locale("tr", "TR"));
+		try {
+			SimpleHttpInvokerRequestExecutor executor = new SimpleHttpInvokerRequestExecutor();
+
+			HttpURLConnection con = mock(HttpURLConnection.class);
+			given(con.getHeaderField("Content-Encoding")).willReturn("GZIP");
+			assertThat(executor.isGzipResponse(con)).isTrue();
+
+			given(con.getHeaderField("Content-Encoding")).willReturn("IDENTITY");
+			assertThat(executor.isGzipResponse(con)).isFalse();
+		}
+		finally {
+			Locale.setDefault(defaultLocale);
+		}
 	}
 
 
